@@ -88,7 +88,6 @@ describe("화면", () => {
     const main = await open("/", /7경기/);
     expect(requested).toContain("/api/matches?date=2026-10-12");
     expect(main.querySelector(".game-card time")?.getAttribute("datetime")).toBe("2026-10-12");
-    expect(document.title).toBe("홈 · KBO");
   });
 
   test("홈: 기준 날짜까지 최근 경기(최신순, 날짜 표시)와 그 시즌 팀 순위", async () => {
@@ -109,6 +108,13 @@ describe("화면", () => {
     const select = screen.getByLabelText("시즌") as HTMLSelectElement;
     const seasons = within(select).getAllByRole<HTMLOptionElement>("option");
     expect(seasons.map((o) => o.value)).toEqual(["2026", "2025", "2024"]);
+  });
+
+  test("브라우저 탭 제목은 어느 화면에서나 KBO", async () => {
+    expect(readFileSync(resolve(process.cwd(), "index.html"), "utf8")).toContain("<title>KBO</title>");
+    document.title = "KBO";
+    await open("/teams?season=2025", /2025\.10\.31/);
+    expect(document.title).toBe("KBO");
   });
 
   test("머리글 메뉴에는 '기록' 문구가 없다", async () => {

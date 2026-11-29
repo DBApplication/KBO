@@ -23,10 +23,3 @@ export const NAV = [
 export const NAV_PARENT: Record<string, string> = {
   [ROUTES.PLAYER]: ROUTES.PLAYERS,
 };
-
-/** 브라우저 탭 제목 */
-export const TITLES: Record<string, string> = {
-  ...Object.fromEntries(NAV),
-  [ROUTES.PLAYER]: "선수 상세",
-  [ROUTES.SEARCH]: "검색",
-};
