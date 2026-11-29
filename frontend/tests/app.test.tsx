@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { fetchPlayer } from "@/api";
-import { ENDPOINTS } from "@/constants";
+import { ENDPOINTS, NAV } from "@/constants";
 import { standingsQuery } from "@/features/standing";
 import { ApiError, apiClient, createQueryClient, serializeParams } from "@/lib";
 import { createRoutes } from "@/router";
@@ -109,6 +109,13 @@ describe("화면", () => {
     const select = screen.getByLabelText("시즌") as HTMLSelectElement;
     const seasons = within(select).getAllByRole<HTMLOptionElement>("option");
     expect(seasons.map((o) => o.value)).toEqual(["2026", "2025", "2024"]);
+  });
+
+  test("머리글 메뉴에는 '기록' 문구가 없다", async () => {
+    await open("/home?date=2025-06-01", /7경기/);
+    const menu = within(screen.getByRole("navigation", { name: "주 메뉴" }));
+    expect(menu.getAllByRole("link").map((a) => a.textContent)).toEqual(["홈", "경기", "선수", "팀", "선수 비교"]);
+    expect(NAV.some(([, label]) => label.includes("기록"))).toBe(false);
   });
 
   test("홈: 종료 경기 카드는 하이라이트 영상을 새 탭으로 연다", async () => {

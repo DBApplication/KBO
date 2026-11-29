@@ -11,12 +11,12 @@ export const ROUTES = {
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 
-// 상단 메뉴에 보이는 화면. 상세 화면은 소속 메뉴를 강조한다 (선수 상세 → 선수 기록).
+// 상단 메뉴에 보이는 화면. 상세 화면은 소속 메뉴를 강조한다 (선수 상세 → 선수).
 export const NAV = [
   [ROUTES.HOME, "홈"],
-  [ROUTES.GAMES, "경기 기록"],
-  [ROUTES.PLAYERS, "선수 기록"],
-  [ROUTES.TEAMS, "팀 기록"],
+  [ROUTES.GAMES, "경기"],
+  [ROUTES.PLAYERS, "선수"],
+  [ROUTES.TEAMS, "팀"],
   [ROUTES.COMPARE, "선수 비교"],
 ] as const;
 
