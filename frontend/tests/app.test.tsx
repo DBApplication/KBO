@@ -5,12 +5,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import { fetchMatch } from "@/api";
-import { ENDPOINTS } from "@/constants";
+import { fetchPlayer } from "@/api";
+import { ENDPOINTS, NAV } from "@/constants";
 import { standingsQuery } from "@/features/standing";
 import { ApiError, apiClient, createQueryClient, serializeParams } from "@/lib";
 import { createRoutes } from "@/router";
-import { formatStat, safeLink, shiftDate, sortBy } from "@/utils";
+import { formatStat, safeLink, shiftDate } from "@/utils";
 
 /*
  * 화면 테스트는 백엔드 API 응답을 녹화한 파일(tests/fixtures/api.json)로 돈다.
@@ -78,11 +78,6 @@ describe("기록 계산", () => {
     expect(formatStat("", "era")).toBe("—");
     expect(formatStat(null, "era")).toBe("—");
     expect(formatStat(0)).toBe("0");
-    expect(sortBy([{ v: "" }, { v: "0" }, { v: "2" }], (r) => r.v, true).map((r) => r.v)).toEqual([
-      "0",
-      "2",
-      "",
-    ]);
     expect(shiftDate("2025-01-01", -1)).toBe("2024-12-31");
     expect(safeLink("javascript:alert(1)")).toBe("");
   });
@@ -93,7 +88,6 @@ describe("화면", () => {
     const main = await open("/", /7경기/);
     expect(requested).toContain("/api/matches?date=2026-10-12");
     expect(main.querySelector(".game-card time")?.getAttribute("datetime")).toBe("2026-10-12");
-    expect(document.title).toBe("홈 · KBO");
   });
 
   test("홈: 기준 날짜까지 최근 경기(최신순, 날짜 표시)와 그 시즌 팀 순위", async () => {
@@ -109,20 +103,66 @@ describe("화면", () => {
     expect(main.querySelectorAll(".standings tbody tr")).toHaveLength(10);
   });
 
-  test("일별 기록: 6월 1일 출전 기록", async () => {
-    await open("/daily?date=2025-06-01", /78개 출전 기록/);
-    expect(requested).toContain("/api/matches/player-records?date=2025-06-01");
-  });
-
-  test("일별 기록: 기록이 없는 날은 미수집 안내", async () => {
-    await open("/daily?date=2025-06-03", /아직 수집되지 않았습니다/);
-  });
-
   test("팀 순위의 시즌 선택기는 순위가 있는 시즌 목록을 쓴다", async () => {
     await open("/teams?season=2024", /2024\.10\.31/);
     const select = screen.getByLabelText("시즌") as HTMLSelectElement;
     const seasons = within(select).getAllByRole<HTMLOptionElement>("option");
     expect(seasons.map((o) => o.value)).toEqual(["2026", "2025", "2024"]);
+  });
+
+  test("브라우저 탭 제목은 어느 화면에서나 KBO", async () => {
+    expect(readFileSync(resolve(process.cwd(), "index.html"), "utf8")).toContain("<title>KBO</title>");
+    document.title = "KBO";
+    await open("/teams?season=2025", /2025\.10\.31/);
+    expect(document.title).toBe("KBO");
+  });
+
+  test("머리글 메뉴에는 '기록' 문구가 없다", async () => {
+    await open("/home?date=2025-06-01", /7경기/);
+    const menu = within(screen.getByRole("navigation", { name: "주 메뉴" }));
+    expect(menu.getAllByRole("link").map((a) => a.textContent)).toEqual(["홈", "경기", "선수", "팀", "선수 비교"]);
+    expect(NAV.some(([, label]) => label.includes("기록"))).toBe(false);
+  });
+
+  test("홈: 종료 경기 카드는 하이라이트 영상을 새 탭으로 연다", async () => {
+    const main = await open("/home?date=2025-06-01", /7경기/);
+    const card = main.querySelector<HTMLAnchorElement>("a.game-card");
+    expect(card?.getAttribute("href")).toMatch(/^https:\/\/www\.youtube\.com\//);
+    expect(card?.getAttribute("target")).toBe("_blank");
+    expect(card?.textContent).toMatch(/하이라이트/);
+  });
+
+  test("팀: 팀마다 선수 기록 옆에 예매 사이트 버튼", async () => {
+    const main = await open("/teams?season=2025", /2025\.10\.31/);
+    const rows = Array.from(main.querySelectorAll<HTMLElement>("table.standings tbody tr"));
+    expect(rows).toHaveLength(10);
+    for (const row of rows) {
+      const links = within(row).getAllByRole("link");
+      expect(links.map((a) => a.textContent)).toEqual(["선수 기록", "예매 사이트"]);
+      expect(links[1]?.getAttribute("href")).toMatch(/^https:\/\//);
+      expect(links[1]?.getAttribute("target")).toBe("_blank");
+    }
+  });
+
+  test("홈의 순위표에는 바로가기 버튼이 없다", async () => {
+    const main = await open("/home?date=2025-06-01", /7경기/);
+    expect(within(main).queryByRole("link", { name: "예매 사이트" })).toBeNull();
+  });
+
+  test("경기 목록: 종료 경기는 하이라이트 버튼만", async () => {
+    const main = await open("/games?date=2025-06-01", "5경기");
+    const rows = Array.from(main.querySelectorAll<HTMLElement>("table.matches tbody tr"));
+    expect(rows).toHaveLength(5);
+    for (const row of rows) {
+      expect(within(row).getAllByRole("link").map((a) => a.textContent)).toEqual(["하이라이트"]);
+    }
+  });
+
+  test("제거한 경기 상세·일별 기록 주소는 없는 화면", async () => {
+    await open("/game?id=1116", "페이지를 찾을 수 없습니다.");
+    reset();
+    await open("/daily?date=2025-06-01", "페이지를 찾을 수 없습니다.");
+    expect(requested.some((u) => u.includes("player-records") || u.startsWith("/api/matches/1116"))).toBe(false);
   });
 
   test("경기 목록: 그 주의 경기 없는 날을 표시한다", async () => {
@@ -141,9 +181,9 @@ describe("화면", () => {
     const [first, second] = rows;
     if (!first || !second) throw new Error("6월 1일 녹화 응답에 경기가 2개 이상 있어야 합니다");
     first.status = "SCHEDULED";
-    first.actions = { ticketUrl: "https://www.ticketlink.co.kr/sports", showRecord: false, highlightUrl: null, highlightList: false };
+    first.actions = { ticketUrl: "https://www.ticketlink.co.kr/sports", highlightUrl: null };
     second.status = "CANCELED";
-    second.actions = { ticketUrl: null, showRecord: false, highlightUrl: null, highlightList: false };
+    second.actions = { ticketUrl: null, highlightUrl: null };
     fixtures[key] = { status: 200, body: rows };
     try {
       const main = await open("/games?date=2025-06-01", "5경기");
@@ -151,23 +191,10 @@ describe("화면", () => {
       if (!scheduled || !canceled) throw new Error("경기 목록 줄이 없습니다");
       const ticket = within(scheduled).getByRole("link", { name: "예매하기" });
       expect(ticket.getAttribute("href")).toBe("https://www.ticketlink.co.kr/sports");
-      expect(within(scheduled).queryByText("경기 기록")).toBeNull();
       expect(within(canceled).queryAllByRole("link")).toHaveLength(0);
     } finally {
       fixtures[key] = saved;
     }
-  });
-
-  test("경기 상세: 이닝표(9회말 X), 주요 기록, 출전 선수", async () => {
-    const main = await open("/game?id=1116", "이닝별 기록");
-    expect(main.querySelector("caption")?.textContent).toBe("이닝별 득점");
-    expect([...main.querySelectorAll("td")].some((td) => td.textContent === "X")).toBe(true);
-    expect(main.textContent).toMatch(/결승타/);
-    expect(main.textContent).toMatch(/김재현/);
-  });
-
-  test("경기 상세: 없는 경기", async () => {
-    await open("/game?id=999999", "경기를 찾을 수 없습니다.");
   });
 
   test("선수 기록: 처음에는 KBO 기록실처럼 규정타석·규정이닝 이상", async () => {
@@ -224,8 +251,8 @@ describe("API 클라이언트 (axios)", () => {
   });
 
   test("실패 응답은 백엔드 ErrorResponse 의 코드를 담은 ApiError 로 바뀐다", async () => {
-    const error = await fetchMatch(999999).catch((e: unknown) => e);
+    const error = await fetchPlayer(999999).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 404, code: "M001" });
+    expect(error).toMatchObject({ status: 404, code: "P001" });
   });
 });

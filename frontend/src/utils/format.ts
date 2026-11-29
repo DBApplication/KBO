@@ -1,4 +1,4 @@
-/** 화면 표시용 변환: 기록 값 형식, 날짜, 정렬, 외부 주소 검사, 검색어 비교. */
+/** 화면 표시용 변환: 기록 값 형식, 날짜, 외부 주소 검사, 검색어 비교. */
 import type { StatFormat } from "@/types";
 
 
@@ -16,25 +16,6 @@ export function formatStat(value: unknown, format: StatFormat = "int"): string {
     default:
       return String(value);
   }
-}
-
-/** 0은 유효한 기록이므로 null, undefined 와 빈 문자열만 결측값으로 본다. */
-const missing = (v: unknown) => v == null || v === "";
-
-/** 숫자 기록으로 정렬한 복사본. 결측값은 끝에 두고 동률이면 보조 지표의 큰 값을 우선한다. */
-export function sortBy<T>(
-  rows: readonly T[],
-  get: (row: T) => unknown,
-  ascending = false,
-  tie?: (row: T) => unknown,
-): T[] {
-  return [...rows].sort((a, b) => {
-    const x = get(a);
-    const y = get(b);
-    if (missing(x) || missing(y)) return Number(missing(x)) - Number(missing(y));
-    const diff = Number(x) - Number(y);
-    return (ascending ? diff : -diff) || (tie ? Number(tie(b)) - Number(tie(a)) : 0);
-  });
 }
 
 /** 시간대 변환으로 날짜가 밀리지 않도록 UTC 기준으로 일수를 더해 YYYY-MM-DD를 반환한다. */

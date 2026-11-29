@@ -3,7 +3,6 @@ package com.dbapplication.kbo.domain.match.repository;
 import com.dbapplication.kbo.domain.match.entity.Match;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,14 +21,6 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
             """)
     List<Match> findByDate(@Param("date") LocalDate date, @Param("teamId") Long teamId,
             @Param("status") String status);
-
-    @Query("""
-            select m from Match m
-            join fetch m.homeTeam
-            join fetch m.awayTeam
-            where m.id = :id
-            """)
-    Optional<Match> findWithTeamsById(@Param("id") Long id);
 
     /** 달력에 점을 찍을 날짜들 (선택한 팀의 경기가 있는 날). */
     @Query("""

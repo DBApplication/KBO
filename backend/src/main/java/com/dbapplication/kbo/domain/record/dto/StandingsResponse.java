@@ -20,13 +20,15 @@ public record StandingsResponse(Integer season, LocalDate asOfDate, List<Row> st
             BigDecimal winPct,
             BigDecimal gamesBehind,
             String last10,
-            String streak
+            String streak,
+            /* 구단 예매 페이지. 등록된 곳이 없으면 null */
+            String ticketUrl
     ) {
 
-        public static Row from(TeamSeasonRecord r) {
+        public static Row from(TeamSeasonRecord r, String ticketUrl) {
             return new Row(r.getTeamRank(), TeamSummary.from(r.getTeam()), r.getGames(),
                     r.getWins(), r.getLosses(), r.getDraws(), r.getWinPct(), r.getGamesBehind(),
-                    r.getLast10(), r.getStreak());
+                    r.getLast10(), r.getStreak(), ticketUrl);
         }
     }
 }

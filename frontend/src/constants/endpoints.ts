@@ -10,8 +10,6 @@ export const ENDPOINTS = {
   STANDING_SEASONS: "/standings/seasons",
   MATCHES: "/matches",
   MATCH_DATES: "/matches/dates",
-  MATCH: (matchId: string | number) => `/matches/${id(matchId)}`,
-  DAILY_PLAYER_RECORDS: "/matches/player-records",
   PLAYERS: "/players",
   PLAYER: (playerId: string | number) => `/players/${id(playerId)}`,
   PLAYER_BATTER_RECORDS: (playerId: string | number) => `/players/${id(playerId)}/records/batter`,

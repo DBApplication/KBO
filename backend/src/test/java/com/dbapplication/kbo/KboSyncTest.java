@@ -123,11 +123,11 @@ class KboSyncTest {
                 .andExpect(jsonPath("$[0].status").value("SCHEDULED"))
                 .andExpect(jsonPath("$[0].homeTeam.code").value("LG"))
                 .andExpect(jsonPath("$[0].actions.ticketUrl").value("https://www.ticketlink.co.kr/sports"))
-                .andExpect(jsonPath("$[0].actions.showRecord").value(false));
+                .andExpect(jsonPath("$[0].actions.highlightUrl").value(nullValue()));
         mockMvc.perform(get("/api/matches").param("date", "2025-04-05"))
                 .andExpect(jsonPath("$[0].status").value("CANCELED"))
                 .andExpect(jsonPath("$[0].actions.ticketUrl").value(nullValue()))
-                .andExpect(jsonPath("$[0].actions.showRecord").value(false));
+                .andExpect(jsonPath("$[0].actions.highlightUrl").value(nullValue()));
     }
 
     @Test

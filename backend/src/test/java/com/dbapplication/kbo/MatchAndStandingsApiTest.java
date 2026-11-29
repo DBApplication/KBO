@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** 경기 기록 · 경기 상세 · 팀 기록 화면 API 를 실제 PostgreSQL(Testcontainers) + Flyway V1~V3 로 검증한다. */
+/** 경기 · 팀 화면 API 를 실제 PostgreSQL(Testcontainers) + Flyway 마이그레이션으로 검증한다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -38,11 +38,9 @@ class MatchAndStandingsApiTest {
                 .andExpect(jsonPath("$[0].awayTeam.shortName").value("두산"))
                 .andExpect(jsonPath("$[0].homeTeam.code").value("WO"))
                 .andExpect(jsonPath("$[0].result").value("HOME_WIN"))
-                .andExpect(jsonPath("$[0].actions.showRecord").value(true))
                 .andExpect(jsonPath("$[0].actions.highlightUrl").value("https://www.youtube.com/watch?v=a"))
                 .andExpect(jsonPath("$[1].status").value("CANCELED"))
                 .andExpect(jsonPath("$[1].result").value(nullValue()))
-                .andExpect(jsonPath("$[1].actions.showRecord").value(false))
                 .andExpect(jsonPath("$[1].actions.highlightUrl").value(nullValue()));
     }
 
@@ -62,42 +60,25 @@ class MatchAndStandingsApiTest {
     }
 
     @Test
-    @DisplayName("예정 경기는 예매 버튼만, 무승부는 DRAW, 영상 2개면 목록으로")
+    @DisplayName("예정 경기는 예매 버튼만, 무승부는 DRAW, 영상 2개면 첫 번째 영상")
     void scheduledAndDraw() throws Exception {
         mockMvc.perform(get("/api/matches").param("date", "2025-06-02"))
                 .andExpect(jsonPath("$[0].actions.ticketUrl").value("https://ticket.example.com/12"))
-                .andExpect(jsonPath("$[0].actions.showRecord").value(false));
+                .andExpect(jsonPath("$[0].actions.highlightUrl").value(nullValue()));
         mockMvc.perform(get("/api/matches").param("date", "2025-06-03"))
                 .andExpect(jsonPath("$[0].result").value("DRAW"))
                 .andExpect(jsonPath("$[0].highlightCount").value(2))
-                .andExpect(jsonPath("$[0].actions.highlightUrl").value(nullValue()))
-                .andExpect(jsonPath("$[0].actions.highlightList").value(true));
+                .andExpect(jsonPath("$[0].actions.highlightUrl").value("https://www.youtube.com/watch?v=b"));
     }
 
     @Test
-    @DisplayName("경기 상세: 이닝별 기록표, 9회말 X, R/H/E")
-    void matchDetailWithScoreboard() throws Exception {
-        mockMvc.perform(get("/api/matches/10"))
+    @DisplayName("제거한 경기 상세·일별 선수 기록 API 는 응답하지 않는다")
+    void removedRecordApis() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.highlights", hasSize(1)))
-                .andExpect(jsonPath("$.scoreboard.innings").value(9))
-                .andExpect(jsonPath("$.scoreboard.away.scores", contains("0", "0", "0", "0", "0", "0", "0", "0", "0")))
-                .andExpect(jsonPath("$.scoreboard.home.scores", contains("0", "1", "0", "0", "0", "0", "0", "0", "X")))
-                .andExpect(jsonPath("$.scoreboard.away.hits").value(9))
-                .andExpect(jsonPath("$.scoreboard.away.errors").value(2))
-                .andExpect(jsonPath("$.scoreboard.home.runs").value(1));
-    }
-
-    @Test
-    @DisplayName("박스스코어 미수집 경기는 scoreboard = null, 없는 경기는 404")
-    void matchDetailWithoutScoreboard() throws Exception {
-        mockMvc.perform(get("/api/matches/14"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.highlights", hasSize(2)))
-                .andExpect(jsonPath("$.scoreboard").value(nullValue()));
-        mockMvc.perform(get("/api/matches/999"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("M001"));
+                .andExpect(jsonPath("$.paths['/api/matches']").exists())
+                .andExpect(jsonPath("$.paths['/api/matches/{id}']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/matches/player-records']").doesNotExist());
     }
 
     @Test
@@ -120,6 +101,8 @@ class MatchAndStandingsApiTest {
                 .andExpect(jsonPath("$.standings", hasSize(2)))
                 .andExpect(jsonPath("$.standings[0].team.code").value("OB"))
                 .andExpect(jsonPath("$.standings[0].draws").value(4))
+                .andExpect(jsonPath("$.standings[0].ticketUrl")
+                        .value("https://nol.yanolja.com/ticket/genre/sports/bears"))
                 .andExpect(jsonPath("$.standings[1].winPct").value(0.336));
         mockMvc.perform(get("/api/standings").param("season", "2024"))
                 .andExpect(jsonPath("$.asOfDate").value("2024-10-31"));
@@ -137,48 +120,5 @@ class MatchAndStandingsApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].shortName").value("두산"));
-    }
-
-    @Test
-    @DisplayName("경기 상세: 주요 기록·출전 타자·등판 투수, 비율 기록은 계산해서 준다")
-    void matchDetailPlayers() throws Exception {
-        mockMvc.perform(get("/api/matches/10"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.events", hasSize(1)))
-                .andExpect(jsonPath("$.events[0].type").value("결승타"))
-                .andExpect(jsonPath("$.batters", hasSize(2)))
-                .andExpect(jsonPath("$.batters[0].homeAway").value("AWAY"))
-                .andExpect(jsonPath("$.batters[0].player").value(nullValue()))
-                .andExpect(jsonPath("$.batters[0].playerName").value("김민석"))
-                .andExpect(jsonPath("$.batters[0].avg").value(0.0))
-                .andExpect(jsonPath("$.batters[1].player.id").value(101))
-                .andExpect(jsonPath("$.batters[1].totalBases").value(3))
-                .andExpect(jsonPath("$.batters[1].obp").value(0.75))
-                .andExpect(jsonPath("$.batters[1].ops").value(1.75))
-                .andExpect(jsonPath("$.pitchers", hasSize(1)))
-                .andExpect(jsonPath("$.pitchers[0].innings").value("6 1/3"))
-                .andExpect(jsonPath("$.pitchers[0].era").value(1.42))
-                .andExpect(jsonPath("$.pitchers[0].decision").value("L"));
-        mockMvc.perform(get("/api/matches/14"))
-                .andExpect(jsonPath("$.events", hasSize(0)))
-                .andExpect(jsonPath("$.batters", hasSize(0)))
-                .andExpect(jsonPath("$.pitchers", hasSize(0)));
-    }
-
-    @Test
-    @DisplayName("일별 선수 기록: 그 날짜 모든 경기, 미수집 날짜는 빈 목록")
-    void dailyPlayerRecords() throws Exception {
-        mockMvc.perform(get("/api/matches/player-records").param("date", "2025-06-01"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.date").value("2025-06-01"))
-                .andExpect(jsonPath("$.batters", hasSize(2)))
-                .andExpect(jsonPath("$.batters[0].matchId").value(10))
-                .andExpect(jsonPath("$.batters[1].team.code").value("WO"))
-                .andExpect(jsonPath("$.pitchers", hasSize(1)))
-                .andExpect(jsonPath("$.pitchers[0].player.name").value("최승용"));
-        mockMvc.perform(get("/api/matches/player-records").param("date", "2025-06-02"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.batters", hasSize(0)))
-                .andExpect(jsonPath("$.pitchers", hasSize(0)));
     }
 }

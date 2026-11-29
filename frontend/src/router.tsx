@@ -8,8 +8,6 @@ import { standingSeasonsQuery } from "@/features/standing";
 import { teamsQuery } from "@/features/team";
 import { setFallbackDate } from "@/utils";
 import { ComparePage, compareLoader } from "@/pages/Compare";
-import { DailyPage, dailyLoader } from "@/pages/Daily";
-import { GamePage, gameLoader } from "@/pages/Game";
 import { GamesPage, gamesLoader } from "@/pages/Games";
 import { HomePage, homeLoader } from "@/pages/Home";
 import { NotFoundPage } from "@/pages/NotFound";
@@ -50,9 +48,7 @@ export function createRoutes(qc: QueryClient): RouteObject[] {
           children: [
             { index: true, loader: homeLoader(qc), Component: HomePage },
             { path: ROUTES.HOME, loader: homeLoader(qc), Component: HomePage },
-            { path: ROUTES.DAILY, loader: dailyLoader(qc), Component: DailyPage },
             { path: ROUTES.GAMES, loader: gamesLoader(qc), Component: GamesPage },
-            { path: ROUTES.GAME, loader: gameLoader(qc), Component: GamePage },
             { path: ROUTES.PLAYERS, loader: playersLoader(qc), Component: PlayersPage },
             { path: ROUTES.PLAYER, loader: playerLoader(qc), Component: PlayerPage },
             { path: ROUTES.TEAMS, loader: teamsLoader(qc), Component: TeamsPage },

@@ -1,11 +1,11 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { fetchDailyRecords, fetchMatch, fetchMatchDates, fetchMatches, fetchStandingSeasons, type MatchFilter } from "@/api";
+import { fetchMatchDates, fetchMatches, fetchStandingSeasons, type MatchFilter } from "@/api";
 import { DEFAULT_DATE } from "@/constants";
 import type { IsoDate, MatchSummary } from "@/types";
 import { shiftDate } from "@/utils";
 
 /**
- * 기록이 있는 가장 최근 경기일. 최신 시즌의 경기 날짜 목록에서 마지막 날을 고른다.
+ * 가장 최근 경기일. 최신 시즌의 경기 날짜 목록에서 마지막 날을 고른다.
  * 주소에 날짜가 없을 때의 기본 날짜로 쓴다 (오늘은 비시즌이면 경기가 없다).
  */
 export const latestMatchDateQuery = () =>
@@ -31,11 +31,6 @@ export const matchDatesQuery = (from: IsoDate, to: IsoDate, teamId?: number | ""
     queryKey: ["matches", "dates", from, to, teamId || ""],
     queryFn: () => fetchMatchDates(from, to, teamId),
   });
-
-export const matchQuery = (id: string) => queryOptions({ queryKey: ["match", id], queryFn: () => fetchMatch(id) });
-
-export const dailyRecordsQuery = (date: IsoDate) =>
-  queryOptions({ queryKey: ["daily-records", date], queryFn: () => fetchDailyRecords(date) });
 
 /** 최근 경기를 찾을 때 거슬러 올라가는 기간(일) */
 const RECENT_RANGE_DAYS = 30;
