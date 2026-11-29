@@ -17,49 +17,49 @@ class MatchActionsTest {
     @DisplayName("예정 + 예매 URL 있음 → 예매하기만")
     void scheduledWithTicket() {
         MatchActions actions = MatchActions.of(MatchStatus.SCHEDULED, TICKET, List.of(VIDEO));
-        assertThat(actions).isEqualTo(new MatchActions(TICKET, false, null, false));
+        assertThat(actions).isEqualTo(new MatchActions(TICKET, null));
     }
 
     @Test
     @DisplayName("예정 + 예매 URL 없음 → 버튼 모두 숨김")
     void scheduledWithoutTicket() {
         assertThat(MatchActions.of(MatchStatus.SCHEDULED, "  ", List.of()))
-                .isEqualTo(new MatchActions(null, false, null, false));
+                .isEqualTo(new MatchActions(null, null));
     }
 
     @Test
-    @DisplayName("진행 중 → 경기 기록만 (예매 숨김)")
+    @DisplayName("진행 중 → 버튼 없음 (예매 숨김)")
     void inProgress() {
-        assertThat(MatchActions.of(MatchStatus.IN_PROGRESS, TICKET, List.of()))
-                .isEqualTo(new MatchActions(null, true, null, false));
+        assertThat(MatchActions.of(MatchStatus.IN_PROGRESS, TICKET, List.of(VIDEO)))
+                .isEqualTo(new MatchActions(null, null));
     }
 
     @Test
-    @DisplayName("종료 + 영상 1개 → 경기 기록 + 하이라이트(새 탭)")
+    @DisplayName("종료 + 영상 1개 → 하이라이트(새 탭)")
     void finishedWithOneVideo() {
         assertThat(MatchActions.of(MatchStatus.FINISHED, TICKET, List.of(VIDEO)))
-                .isEqualTo(new MatchActions(null, true, VIDEO, false));
+                .isEqualTo(new MatchActions(null, VIDEO));
     }
 
     @Test
-    @DisplayName("종료 + 영상 없음 → 경기 기록만")
+    @DisplayName("종료 + 영상 없음 → 버튼 없음")
     void finishedWithoutVideo() {
         assertThat(MatchActions.of(MatchStatus.FINISHED, null, List.of()))
-                .isEqualTo(new MatchActions(null, true, null, false));
+                .isEqualTo(new MatchActions(null, null));
     }
 
     @Test
-    @DisplayName("종료 + 영상 2개 이상 → 상세의 영상 목록으로")
+    @DisplayName("종료 + 영상 2개 이상 → 열 수 있는 첫 번째 영상")
     void finishedWithManyVideos() {
-        assertThat(MatchActions.of(MatchStatus.FINISHED, null, List.of(VIDEO, VIDEO + "2")))
-                .isEqualTo(new MatchActions(null, true, null, true));
+        assertThat(MatchActions.of(MatchStatus.FINISHED, null, List.of("javascript:alert(1)", VIDEO, VIDEO + "2")))
+                .isEqualTo(new MatchActions(null, VIDEO));
     }
 
     @Test
     @DisplayName("취소 → 아무 버튼도 없음")
     void canceled() {
         assertThat(MatchActions.of(MatchStatus.CANCELED, TICKET, List.of(VIDEO)))
-                .isEqualTo(new MatchActions(null, false, null, false));
+                .isEqualTo(new MatchActions(null, null));
     }
 
     @Test

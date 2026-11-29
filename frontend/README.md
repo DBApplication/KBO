@@ -1,6 +1,6 @@
 # KBO
 
-날짜별 경기 결과와 박스스코어, 시즌별 선수 기록과 팀 순위, 두 선수의 같은 시즌 기록을 조회하는 반응형 웹 앱입니다. 홈은 일별 출전 기록이 있는 2025년 6월 1일로 열립니다.
+날짜별 경기 결과와 하이라이트, 시즌별 선수 기록과 팀 순위, 두 선수의 같은 시즌 기록을 조회하는 반응형 웹 앱입니다. 홈은 가장 최근 경기일로 열립니다.
 
 모든 화면은 백엔드 API(Spring Boot)를 거쳐 **PostgreSQL에서** 데이터를 읽습니다.
 
@@ -9,7 +9,7 @@
 1. 백엔드를 켜고 데이터를 넣습니다 (처음 한 번). 저장소 루트에서:
 
    ```sh
-   cd backend && ./gradlew bootRun          # Docker Desktop 켜고. Flyway V1~V3 자동 적용
+   cd backend && ./gradlew bootRun          # Docker Desktop 켜고. Flyway 마이그레이션 자동 적용
    # 다른 터미널, 저장소 루트에서
    scripts/db/load_csv.sh                   # data/ 의 CSV 를 DB 에 넣음
    ```
@@ -42,7 +42,7 @@ src/
 ├── hooks/         # 커스텀 훅 (useUrl, useTeams, useRecordSeasons, useStandingSeasons, useDebounced)
 ├── lib/           # axios 클라이언트(baseURL /api, 에러 → ApiError) · QueryClient 설정
 ├── pages/         # 화면마다 폴더: <이름>Page.tsx + loader.ts (+ 화면 전용 파일)
-│   ├── Home/ Daily/ Games/ Game/ Players/ Player/ Teams/ Compare/ Search/ NotFound/
+│   ├── Home/ Games/ Players/ Player/ Teams/ Compare/ Search/ NotFound/
 ├── types/         # 백엔드 DTO 타입 (도메인별 파일)
 ├── utils/         # 표시 형식 · 주소 만들기/읽기
 ├── main.tsx       # 진입점
@@ -58,7 +58,7 @@ tests/             # Vitest 화면 테스트와 녹화된 API 응답(fixtures/ap
 
 ## API 연결 목록
 
-백엔드 엔드포인트 16개를 모두 `src/api/`에서 호출합니다 (Swagger: http://localhost:8080/swagger-ui.html).
+백엔드 조회 엔드포인트 14개를 모두 `src/api/`에서 호출합니다 (Swagger: http://localhost:8080/swagger-ui.html).
 
 | 엔드포인트 | 호출 함수 (`src/api/`) | Swagger 설명 |
 |---|---|---|
@@ -67,8 +67,6 @@ tests/             # Vitest 화면 테스트와 녹화된 API 응답(fixtures/ap
 | `GET /api/standings/seasons` | `fetchStandingSeasons` (standing.ts) | 없음 (StandingsController) |
 | `GET /api/matches?date=&teamId=&status=` | `fetchMatches` (match.ts) | 없음 (MatchController) |
 | `GET /api/matches/dates?from=&to=&teamId=` | `fetchMatchDates` (match.ts) | 없음 (MatchController) |
-| `GET /api/matches/{id}` | `fetchMatch` (match.ts) | 없음 (MatchController) |
-| `GET /api/matches/player-records?date=` | `fetchDailyRecords` (match.ts) | 없음 (MatchController) |
 | `GET /api/players?keyword=&teamId=&type=&page=&size=` | `fetchPlayers` (player.ts) | 있음 |
 | `GET /api/players/{id}` | `fetchPlayer` (player.ts) | 있음 |
 | `GET /api/players/{id}/records/batter` · `/pitcher` | `fetchPlayerHistory` (record.ts) | 있음 |
@@ -83,22 +81,18 @@ tests/             # Vitest 화면 테스트와 녹화된 API 응답(fixtures/ap
 | 화면 | API |
 |---|---|
 | 처음 한 번 | `GET /api/teams`, `GET /api/standings/seasons`(팀 기록 시즌), `GET /api/records/seasons`(선수 기록·비교 시즌) |
-| 홈 · 일별 선수 기록 | `GET /api/matches?date=`, `GET /api/matches/player-records?date=` |
-| 경기 기록 | `GET /api/matches?date=&teamId=&status=`, 주간 달력의 경기 있는 날은 `GET /api/matches/dates?from=&to=` |
-| 경기 상세 | `GET /api/matches/{id}` (점수판·하이라이트·주요 기록·출전 선수) |
+| 홈 | `GET /api/matches/dates`, `GET /api/matches?date=`, `GET /api/standings?season=` |
+| 경기 | `GET /api/matches?date=&teamId=&status=`, 주간 달력의 경기 있는 날은 `GET /api/matches/dates?from=&to=` |
 | 선수 기록 | `GET /api/records/batters`·`/pitchers` (시즌·팀·이름·최소 타석/이닝·정렬·페이지) |
 | 선수 상세 | `GET /api/players/{id}`, `/api/players/{id}/records/batter`·`/pitcher` |
-| 팀 기록 | `GET /api/standings?season=` |
+| 팀 | `GET /api/standings?season=` (순위와 구단 예매 주소) |
 | 선수 비교 | `GET /api/records/batters/compare`·`/pitchers/compare`, 선수 선택은 `/api/records/...?keyword=` |
 | 검색 | `GET /api/players?keyword=` (팀은 처음 받은 팀 목록에서) |
-
-API 호출과 응답 변환은 `api.js` 한 곳에 있습니다. 같은 주소는 한 번만 요청합니다.
 
 ## 데이터 범위
 
 - 원본 CSV(2024~2026시즌)는 저장소 루트의 `data/`에 있고 `scripts/db/load_csv.sh`로 DB에 넣습니다. 프론트엔드는 CSV를 갖고 있지 않고, 모든 화면이 백엔드 API 응답만 표시합니다.
-- 경기별 박스스코어(이닝 점수·출전 선수·주요 기록)는 2025년 6월 1일 하루치만 있습니다. 다른 날짜에 종료 경기가 있어도 박스스코어가 없으면 미수집 상태가 표시됩니다.
-- 선수 ID가 확정되지 않은 일별 출전 기록(동명이인 등)은 이름과 경기 성적만 표시하고 선수 상세로 연결하지 않습니다. 비어 있는 값은 —로, 기록된 0은 0으로 표시합니다.
+- 이닝별 득점, 출전 선수 기록, 경기 주요 기록은 화면과 조회 API 에서 제공하지 않습니다. 경기는 결과와 하이라이트만 보여 줍니다.
 - 선수 사진과 영상은 DB에 저장된 외부 주소를 사용합니다.
 
 [팀 Figma 시안](https://www.figma.com/design/u3TEgDETr63vpLlDWwZUqJ/)

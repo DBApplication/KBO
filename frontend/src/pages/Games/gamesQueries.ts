@@ -8,7 +8,7 @@ export function weekOf(date: string): string[] {
   return Array.from({ length: 7 }, (_, i) => shiftDate(monday, i));
 }
 
-/** 주소 조건 → 경기 기록 화면의 쿼리들. 로더와 컴포넌트가 같은 쿼리를 쓴다. */
+/** 주소 조건 → 경기 화면의 쿼리들. 로더와 컴포넌트가 같은 쿼리를 쓴다. */
 export function gamesQueries({ date, get }: UrlQuery, teamId: number | "") {
   const week = weekOf(date);
   return {

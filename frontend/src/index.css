@@ -704,26 +704,8 @@ tbody tr .player-link::after {
   color: var(--up);
   white-space: nowrap;
 }
-.events td:first-child {
-  width: 120px;
-  color: var(--muted);
-}
-.events td:last-child {
-  white-space: normal;
-}
 .matches td {
   padding-block: 14px;
-}
-/* 이닝별 득점: 이닝 칸은 가운데, R·H·E 는 구분선 뒤에 굵게 */
-.linescore :is(th, td):not(:first-child) {
-  text-align: center;
-}
-.linescore :is(th, td):nth-last-child(3) {
-  border-left: 1px solid var(--line-strong);
-}
-.linescore td:nth-last-child(3) {
-  font-weight: 700;
-  color: var(--ink);
 }
 /* 버튼 칸은 남는 가로 폭을 혼자 차지하므로, 버튼을 표 오른쪽 끝에 붙여 빈 공간을 없앤다.
    버튼이 들어가 행이 높아지므로 세로 여백도 줄인다. */
@@ -835,13 +817,14 @@ tbody tr .player-link::after {
   color: var(--accent);
 }
 .game-card {
+  display: block;
   padding: 14px 16px 12px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   transition: border-color 0.12s;
 }
-.game-card:hover {
+a.game-card:hover {
   border-color: var(--accent);
 }
 .card-meta,
@@ -861,7 +844,7 @@ tbody tr .player-link::after {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.game-card:hover .card-bottom {
+a.game-card:hover .card-bottom {
   color: var(--accent-strong);
 }
 .scoreline {
@@ -928,7 +911,7 @@ tbody tr .player-link::after {
   height: auto;
 }
 
-/* ------------------------------------------------------------------ 경기 기록 · 경기 상세 */
+/* ------------------------------------------------------------------ 경기 */
 
 .week {
   display: grid;
@@ -972,39 +955,6 @@ tbody tr .player-link::after {
 .week .no-games:not(.active) small {
   color: var(--faint);
 }
-.scoreboard {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  margin-bottom: 8px;
-  padding: 28px 20px;
-  text-align: center;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.scoreboard > div {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.scoreboard b {
-  font-size: 20px;
-  color: var(--ink);
-}
-.scoreboard strong {
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.scoreboard em {
-  margin-inline: 6px;
-  font-style: normal;
-  font-weight: 400;
-  color: var(--faint);
-}
-.video,
 .result {
   padding: 13px 4px;
   border-bottom: 1px solid var(--line);
@@ -1332,22 +1282,6 @@ dialog input {
   }
   .week a {
     padding: 7px 2px;
-  }
-  .scoreboard {
-    padding: 18px 8px;
-  }
-  .scoreboard .team-logo {
-    width: 34px;
-    height: 34px;
-  }
-  .scoreboard b {
-    font-size: 17px;
-  }
-  .scoreboard strong {
-    font-size: 32px;
-  }
-  .events td:first-child {
-    width: 84px;
   }
   .table-scroll {
     scrollbar-width: thin;

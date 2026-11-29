@@ -3,33 +3,15 @@ import { Link } from "react-router";
 import { Count, DataTable, Empty, ExternalLink, FilterSelect, Heading, NextLink, SectionTitle } from "@/components";
 import { ROUTES } from "@/constants";
 import { DateControl, TeamSelect } from "@/features/filters";
-import { gameUrl, matchesQuery, statusLabel } from "@/features/match";
+import { matchesQuery, statusLabel } from "@/features/match";
 import { teamShort } from "@/features/team";
 import { useTeams, useUrl } from "@/hooks";
-import type { MatchSummary } from "@/types";
 import { displayDate, formatStat, localToday, to } from "@/utils";
 import { WeekCalendar } from "./WeekCalendar";
 import { gamesQueries } from "./gamesQueries";
 
 function NoGames() {
   return <Empty title="해당 날짜의 경기 기록이 없습니다." sub="다른 날짜를 선택해 보세요." />;
-}
-
-/** 영상 한 개는 외부 재생 링크로, 여러 개는 경기 상세의 영상 목록으로 연결한다 (서버의 버튼 규칙 actions). */
-function HighlightLink({ game: g }: { game: MatchSummary }) {
-  if (g.actions.highlightUrl)
-    return (
-      <ExternalLink variant="button" href={g.actions.highlightUrl}>
-        하이라이트
-      </ExternalLink>
-    );
-  if (g.actions.highlightList)
-    return (
-      <NextLink variant="button" to={gameUrl(g)}>
-        하이라이트 목록
-      </NextLink>
-    );
-  return null;
 }
 
 /** 필터가 있을 때만 그 날 전체 경기를 읽어 "조건에 맞는 경기 없음"과 "경기 없음"을 구분한다. */
@@ -45,7 +27,7 @@ function EmptyResult({ allDay }: { allDay: ReturnType<typeof matchesQuery> }) {
   );
 }
 
-/** 날짜·팀·경기 상태 조건에 맞는 일정을 표시하고 경기 상세로 연결한다. */
+/** 날짜·팀·경기 상태 조건에 맞는 일정과 결과를 표시한다. 예정 경기는 예매, 종료 경기는 하이라이트로 연결한다. */
 export function GamesPage() {
   const url = useUrl();
   const { date, get, here } = url;
@@ -61,7 +43,7 @@ export function GamesPage() {
         caption="경기 목록"
         className="matches"
         // 마지막 열은 버튼만 있어 머리글을 보이지 않게 두되, 화면 낭독기에는 읽히도록 남긴다.
-        headers={["시각", "구장", "원정", "점수", "홈", "상태", <span className="sr">기록</span>]}
+        headers={["시각", "구장", "원정", "점수", "홈", "상태", <span className="sr">예매·하이라이트</span>]}
         rows={rows.map((g) => [
           g.matchTime?.slice(0, 5) || "—",
           (g.stadium ?? "") + (g.doubleheader ? ` · DH${g.doubleheader}` : ""),
@@ -77,12 +59,11 @@ export function GamesPage() {
                 예매하기
               </ExternalLink>
             ) : null}
-            {g.actions.showRecord ? (
-              <NextLink variant="button" to={gameUrl(g)}>
-                경기 기록
-              </NextLink>
+            {g.actions.highlightUrl ? (
+              <ExternalLink variant="button" href={g.actions.highlightUrl}>
+                하이라이트
+              </ExternalLink>
             ) : null}
-            <HighlightLink game={g} />
           </div>,
         ])}
       />

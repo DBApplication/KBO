@@ -37,7 +37,7 @@ export function HomePage() {
               ))}
             </Carousel>
           ) : (
-            <Empty title="최근 30일 동안 경기 기록이 없습니다." sub="경기 기록에서 다른 날짜를 찾아보세요." />
+            <Empty title="최근 30일 동안 경기 기록이 없습니다." sub="경기 일정에서 다른 날짜를 찾아보세요." />
           )}
         </div>
       </section>
