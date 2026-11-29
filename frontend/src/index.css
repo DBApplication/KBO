@@ -1259,6 +1259,23 @@ dialog input {
   .standings td {
     padding: 10px 6px;
   }
+  /* 팀 화면의 버튼 칸은 좁은 화면에서도 보이게 하고, 폭을 줄이려고 위아래로 쌓는다 */
+  .standings-actions :is(th, td):last-child {
+    display: table-cell;
+  }
+  .standings-actions .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .standings-actions :is(th, td) {
+    padding-inline: 4px;
+  }
+  .standings-actions .button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
   .profile {
     gap: 14px;
   }

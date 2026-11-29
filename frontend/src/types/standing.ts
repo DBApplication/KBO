@@ -23,4 +23,6 @@ export interface StandingRow {
   last10: string | null;
   /** 예: 2승 */
   streak: string | null;
+  /** 구단 예매 페이지. 등록된 곳이 없으면 null */
+  ticketUrl: string | null;
 }

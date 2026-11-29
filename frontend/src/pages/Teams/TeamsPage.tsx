@@ -4,7 +4,7 @@ import { SeasonSelect } from "@/features/filters";
 import { StandingsTable, standingsQuery } from "@/features/standing";
 import { useStandingSeasons, useUrl } from "@/hooks";
 
-/** 시즌 기준일의 정규시즌 순위를 표시하고, 팀별로 소속 선수 기록으로 연결한다. */
+/** 시즌 기준일의 정규시즌 순위를 표시하고, 팀별로 소속 선수 기록과 구단 예매 사이트로 연결한다. */
 export function TeamsPage() {
   const { season } = useUrl();
   const seasons = useStandingSeasons();
@@ -18,7 +18,7 @@ export function TeamsPage() {
       </Heading>
       <p className="meta">기준일 {data?.asOfDate.replaceAll("-", ".") || "—"}</p>
       {rows.length ? (
-        <StandingsTable rows={rows} season={season} withPlayers />
+        <StandingsTable rows={rows} season={season} withActions />
       ) : (
         <Empty title="해당 시즌의 순위가 없습니다." />
       )}

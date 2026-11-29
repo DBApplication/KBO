@@ -119,6 +119,23 @@ describe("화면", () => {
     expect(card?.textContent).toMatch(/하이라이트/);
   });
 
+  test("팀: 팀마다 선수 기록 옆에 예매 사이트 버튼", async () => {
+    const main = await open("/teams?season=2025", /2025\.10\.31/);
+    const rows = Array.from(main.querySelectorAll<HTMLElement>("table.standings tbody tr"));
+    expect(rows).toHaveLength(10);
+    for (const row of rows) {
+      const links = within(row).getAllByRole("link");
+      expect(links.map((a) => a.textContent)).toEqual(["선수 기록", "예매 사이트"]);
+      expect(links[1]?.getAttribute("href")).toMatch(/^https:\/\//);
+      expect(links[1]?.getAttribute("target")).toBe("_blank");
+    }
+  });
+
+  test("홈의 순위표에는 바로가기 버튼이 없다", async () => {
+    const main = await open("/home?date=2025-06-01", /7경기/);
+    expect(within(main).queryByRole("link", { name: "예매 사이트" })).toBeNull();
+  });
+
   test("경기 목록: 종료 경기는 하이라이트 버튼만", async () => {
     const main = await open("/games?date=2025-06-01", "5경기");
     const rows = Array.from(main.querySelectorAll<HTMLElement>("table.matches tbody tr"));

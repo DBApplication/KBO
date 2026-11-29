@@ -101,6 +101,8 @@ class MatchAndStandingsApiTest {
                 .andExpect(jsonPath("$.standings", hasSize(2)))
                 .andExpect(jsonPath("$.standings[0].team.code").value("OB"))
                 .andExpect(jsonPath("$.standings[0].draws").value(4))
+                .andExpect(jsonPath("$.standings[0].ticketUrl")
+                        .value("https://nol.yanolja.com/ticket/genre/sports/bears"))
                 .andExpect(jsonPath("$.standings[1].winPct").value(0.336));
         mockMvc.perform(get("/api/standings").param("season", "2024"))
                 .andExpect(jsonPath("$.asOfDate").value("2024-10-31"));
