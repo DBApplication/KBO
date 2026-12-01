@@ -1,6 +1,7 @@
 package com.dbapplication.kbo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -162,6 +163,28 @@ class KboSyncTest {
         assertThat(again.loaded()).isZero();
         verify(client, times(1)).boxScore(any(KboGame.class));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM match_inning_score", Integer.class)).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("순위 저장이 중간에 실패하면 일부 팀만 남지 않고 전부 롤백된다")
+    void standingsRollBackOnFailure() {
+        jdbc.execute("""
+                CREATE FUNCTION fail_second_rank() RETURNS trigger LANGUAGE plpgsql AS
+                $$ BEGIN IF NEW.team_rank = 2 THEN RAISE EXCEPTION 'standings failure'; END IF; RETURN NEW; END $$""");
+        jdbc.execute("""
+                CREATE TRIGGER fail_second_rank BEFORE INSERT ON team_season_record
+                FOR EACH ROW EXECUTE FUNCTION fail_second_rank()""");
+        try {
+            assertThatThrownBy(() -> service.sync(List.of(LocalDate.of(2025, 6, 1)), "MANUAL"))
+                    .hasStackTraceContaining("standings failure");
+
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM team_season_record", Integer.class)).isZero();
+            // 경기 적재는 순위와 다른 트랜잭션이라 남는다
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM matches", Integer.class)).isEqualTo(1);
+        } finally {
+            jdbc.execute("DROP TRIGGER fail_second_rank ON team_season_record");
+            jdbc.execute("DROP FUNCTION fail_second_rank()");
+        }
     }
 
     @Test
