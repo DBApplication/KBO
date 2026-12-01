@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * DB 에 저장된 정규시즌 경기 결과(matches, FINISHED)로 팀 순위를 다시 계산해서 team_season_record 에 넣는다.
@@ -27,7 +28,11 @@ public class StandingsWriter {
         this.jdbc = jdbc;
     }
 
-    /** 순위를 계산해서 저장하고 기준일을 돌려준다. 끝난 경기가 없으면 null. */
+    /**
+     * 순위를 계산해서 저장하고 기준일을 돌려준다. 끝난 경기가 없으면 null.
+     * 한 시즌의 순위 전체가 트랜잭션 하나라서, 중간에 실패하거나 저장 중에 조회해도 일부 팀만 보이지 않는다.
+     */
+    @Transactional
     public LocalDate refresh(int season) {
         LocalDate asOf = jdbc.queryForObject(
                 "SELECT max(match_date) FROM matches WHERE season = ? AND status = 'FINISHED'", LocalDate.class,
